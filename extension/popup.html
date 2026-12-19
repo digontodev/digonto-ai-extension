@@ -1,0 +1,23 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="popup.css"></head>
+<body>
+<header><img src="icons/digonto-ai-32.png" alt=""><div><b>Digonto AI</b><small id="ver"></small></div><span class="sp"></span>
+  <label class="sw" title="Let Digonto AI use this browser"><input type="checkbox" id="on"><i></i></label></header>
+<div id="stat" class="stat"><span class="dot"></span><span id="stxt">…</span></div>
+
+<section id="pair" hidden>
+  <p>Connect this browser to your Digonto AI. In Digonto AI open your menu → <b>Connections</b> → <b>Browser</b> → <b>Add this browser</b>, then copy the two lines here.</p>
+  <label>Server address</label><input id="server" placeholder="https://192.168.2.100:3000" spellcheck="false">
+  <label>Pairing key</label><input id="token" placeholder="dgb_…" spellcheck="false" type="password">
+  <button id="save" class="pri">Connect</button>
+  <p class="hint">Your browser must trust the Digonto certificate (open the server's start page once and install it).</p>
+</section>
+
+<section id="main" hidden>
+  <p class="muted" id="who"></p>
+  <h4>What the AI did here</h4>
+  <ul id="log"></ul>
+  <div class="row"><button id="unpair" class="ghost">Disconnect this browser</button></div>
+</section>
+<footer>Never types passwords or card numbers · never pays · works in its own “Digonto AI” tabs</footer>
+<script src="popup.js"></script>
+</body></html>

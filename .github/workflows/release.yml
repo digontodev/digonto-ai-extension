@@ -1,0 +1,26 @@
+# Release: Actions -> Release -> Run workflow. Version from extension/manifest.json.
+#   digonto-ai-extension.zip          the Chrome / Edge / Brave extension (unzip, chrome://extensions, Load unpacked)
+#   digonto-ai-digonto-browser.zip    the two files Digonto Browser takes (digonto_ai_bridge.py + page-agent.js)
+name: Release
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - name: Check
+        run: bash tools/check.sh
+      - name: Package and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V=$(python3 -c "import json;print(json.load(open('extension/manifest.json'))['version'])")
+          mkdir -p dist
+          (cd extension && zip -qr ../dist/digonto-ai-extension.zip . -x '*.DS_Store')
+          (cd digonto-browser && zip -q ../dist/digonto-ai-digonto-browser.zip digonto_ai_bridge.py page-agent.js)
+          (cd dist && sha256sum *.zip > SHA256SUMS)
+          gh release create "v$V" dist/*.zip dist/SHA256SUMS --title "Digonto AI extension $V" --target "$GITHUB_SHA" \
+            --notes "Install: download digonto-ai-extension.zip, unzip it, open chrome://extensions (edge://extensions), switch on Developer mode, press Load unpacked and choose the folder. Then pair it in Digonto AI → Connections → Browser."
