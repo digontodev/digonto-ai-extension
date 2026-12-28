@@ -118,6 +118,12 @@ const OPS = {
   async select({ tab, ref, option }) { const r = await inPage(await target(tab), 'select', [ref, option]); await log('Chose “' + option + '”'); return r; },
   async key({ tab, key }) { const r = await inPage(await target(tab), 'key', [key]); await log('Pressed ' + key); return r; },
   async scroll({ tab, dir }) { return inPage(await target(tab), 'scroll', [dir]); },
+  async upload({ tab, ref, files }) {
+    const t = await target(tab);
+    const r = await inPage(t, 'upload', [ref, files || []]);
+    await log('Added ' + (files || []).map(f => f.name).join(', ') + ' to a form');
+    return r;
+  },
   async back({ tab }) {
     const t = await target(tab);
     await chrome.tabs.goBack(t.id);

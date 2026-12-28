@@ -3,7 +3,7 @@
 // Safety lives here too, so every browser that uses this file gets it: no typing into password / card / code fields,
 // no clicking pay / buy buttons.
 (() => {
-  if (window.__digontoAgent && window.__digontoAgent.v === 1) return;
+  if (window.__digontoAgent && window.__digontoAgent.v === 2) return;
   const PAY = /\b(pay|payment|buy|purchase|checkout|check out|place (the )?order|complete (the )?order|subscribe|donate|add funds|top ?up|kaufen|jetzt kaufen|bezahlen|zahlungspflichtig|kostenpflichtig|zur kasse|acquista|paga|ordina|কিনুন)\b/i;
   const SECRET_NAME = /pass|pwd|kennwort|passwort|card|cvc|cvv|ccnum|creditcard|security.?code|iban|\bpin\b|otp|one.?time|2fa|totp|verification.?code|tan\b/i;
   const SEL = 'a[href], button, input:not([type=hidden]), select, textarea, summary, [role=button], [role=link], [role=checkbox], ' +
@@ -96,6 +96,7 @@
       if (/^(INPUT|TEXTAREA)$/.test(el.tagName) && !i.secret && el.value && !/^(submit|button)$/i.test(el.type)) line += ` = "${clean(el.value).slice(0, 60)}"`;
       if (el.tagName === 'SELECT') line += ' options: ' + [...el.options].slice(0, 12).map(o => o.text.trim()).join(' | ');
       if (el.type === 'checkbox' || el.type === 'radio') line += el.checked ? ' (checked)' : ' (not checked)';
+      if (el.type === 'file') line += ' (file field - use browser_upload)';
       if (i.secret) line += ' (password/card/code - the user types this)';
       if (i.pay) line += ' (pay/buy - not allowed)';
       els.push(line);
@@ -159,7 +160,31 @@
     if (k === 'PageDown' || k === 'PageUp') window.scrollBy(0, (k === 'PageDown' ? 1 : -1) * innerHeight * 0.85);
     return { ok: true };
   }
+  function upload(ref, files) {
+    // files: [{name, mime, b64}] from the user's own Digonto AI chat -> put into a file field (or drop on a drop zone)
+    const el = find(ref);
+    const dt = new DataTransfer();
+    for (const f of files) {
+      const bin = atob(f.b64), bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      dt.items.add(new File([bytes], f.name, { type: f.mime || 'application/octet-stream' }));
+    }
+    glow(); el.scrollIntoView({ block: 'center' }); flash(el);
+    const input = el.tagName === 'INPUT' && el.type === 'file' ? el
+      : el.querySelector('input[type=file]') || (el.closest('form, label, div') || document).querySelector('input[type=file]');
+    if (input) {
+      if (!input.multiple && files.length > 1) throw new Error('This field takes only one file.');
+      input.files = dt.files;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+      return { ok: true, how: 'file field', names: files.map(f => f.name) };
+    }
+    for (const t of ['dragenter', 'dragover', 'drop']) {
+      el.dispatchEvent(new DragEvent(t, { bubbles: true, cancelable: true, dataTransfer: dt }));
+    }
+    return { ok: true, how: 'dropped', names: files.map(f => f.name) };
+  }
   function scroll(dir) { glow(); window.scrollBy({ top: (dir === 'up' ? -1 : 1) * innerHeight * 0.85, behavior: 'instant' }); return { y: scrollY }; }
 
-  window.__digontoAgent = { v: 1, read, describe, click, type, select, key, scroll };
+  window.__digontoAgent = { v: 2, read, describe, click, type, select, key, scroll, upload };
 })();
