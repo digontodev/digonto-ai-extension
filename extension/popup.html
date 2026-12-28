@@ -14,10 +14,18 @@
 
 <section id="main" hidden>
   <p class="muted" id="who"></p>
+  <h4>Permission</h4>
+  <div class="perm">
+    <label class="opt"><input type="radio" name="mode" value="each"><span><b>Ask before every action</b><small>Every click, typing and upload needs your OK.</small></span></label>
+    <label class="opt"><input type="radio" name="mode" value="site"><span><b>Ask once per site</b><small>Recommended. Asks the first time it works on a site.</small></span></label>
+    <label class="opt"><input type="radio" name="mode" value="full"><span><b>Full permission</b><small>Never asks. Still no passwords, no paying, and forms are only sent after your OK in the chat.</small></span></label>
+  </div>
+  <h4>Always allowed sites</h4>
+  <ul id="sites"></ul>
   <h4>What the AI did here</h4>
   <ul id="log"></ul>
   <div class="row"><button id="unpair" class="ghost">Disconnect this browser</button></div>
 </section>
-<footer>Never types passwords or card numbers · never pays · works in its own “Digonto AI” tabs</footer>
+<footer>Asks your permission · never types passwords or card numbers · never pays · works in its own “Digonto AI” tabs</footer>
 <script src="popup.js"></script>
 </body></html>

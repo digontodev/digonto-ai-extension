@@ -15,3 +15,9 @@ button.pri{margin-top:12px;width:100%;border:0;color:#fff;background:linear-grad
 ul{list-style:none;margin:0;padding:0;max-height:220px;overflow:auto}li{padding:5px 0;border-bottom:1px solid #E7E1F0;display:flex;gap:8px}
 li time{color:#9A8FB0;font-size:11px;white-space:nowrap}li.err span{color:#DC2626}.row{display:flex;justify-content:flex-end;margin-top:8px}
 footer{padding:8px 14px 12px;font-size:11px;color:#6B5F86;border-top:1px solid #E7E1F0}
+
+.perm{display:grid;gap:6px;margin-bottom:6px}.opt{display:flex;gap:9px;align-items:flex-start;text-transform:none;letter-spacing:0;font-size:13px;font-weight:400;color:inherit;margin:0;padding:8px 10px;border:1px solid #E7E1F0;border-radius:10px;cursor:pointer}
+.opt input{width:auto;margin-top:3px;accent-color:#D8456A}.opt b{display:block;font-size:13px}.opt small{display:block;color:#6B5F86;font-size:11.5px}
+.opt:has(input:checked){border-color:#D8456A;background:#D8456A0d}
+#sites li{justify-content:space-between;align-items:center}#sites button{padding:2px 8px;font-size:12px}
+@media(prefers-color-scheme:dark){.opt{border-color:#ffffff1a}}

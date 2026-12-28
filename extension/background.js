@@ -150,6 +150,66 @@ const OPS = {
   },
 };
 
+// ---------------------------------------------------------------- your permission
+// mode 'site' (default): ask the first time the AI works on a site (allow for 30 min, or always);
+// mode 'each': ask before every action that changes something (reading an allowed site is fine);
+// mode 'full': never ask. In every mode: no passwords, no paying, and the server still asks before sending forms.
+const CHANGES = new Set(['click', 'type', 'select', 'key', 'upload', 'back']);
+const ONCE_MS = 30 * 60 * 1000;
+const perms = async () => Object.assign({ mode: 'site', sites: {} }, (await chrome.storage.local.get('perm')).perm || {});
+const hostOf = u => { try { return new URL(u).host; } catch (e) { return ''; } };
+const waiters = new Map();
+
+async function whatFor(op, a) {
+  if (op === 'tabs') return { host: 'your open tabs', what: 'See the list of your open tabs' };
+  if (op === 'open') return { host: hostOf(a.url), what: 'Open ' + a.url };
+  if (op === 'close') return null;
+  const t = await target(a.tab);
+  const host = hostOf(t.url);
+  let label = '';
+  if (a.ref) { try { label = (await inPage(t, 'describe', [a.ref])).label || ''; } catch (e) { /* page changed */ } }
+  const q = s => '“' + String(s || '').slice(0, 80) + '”';
+  const what = {
+    read: 'Read this page' + (t.title ? ' (' + t.title.slice(0, 60) + ')' : ''),
+    describe: 'Look at an element on this page', scroll: 'Scroll the page',
+    click: 'Click ' + q(label), type: 'Type ' + q(a.text) + ' into ' + q(label),
+    select: 'Choose ' + q(a.option) + ' in ' + q(label), key: 'Press ' + a.key, back: 'Go back one page',
+    upload: 'Upload ' + (a.files || []).map(f => f.name).join(', ') + ' into ' + q(label), shot: 'Take a screenshot of this tab',
+  }[op] || op;
+  return { host, what };
+}
+
+async function permit(op, a) {
+  const p = await perms();
+  if (p.mode === 'full') return;
+  const w = await whatFor(op, a);
+  if (!w || !w.host || op === 'describe') return;
+  if (p.sites[w.host] === 'always') return;
+  const { once = {} } = await chrome.storage.session.get('once').catch(() => ({}));
+  const okNow = (once[w.host] || 0) > Date.now();
+  if (okNow && (p.mode === 'site' || !CHANGES.has(op))) return;
+  const ans = await askUser(Object.assign({ op, mode: p.mode }, w));
+  if (ans === 'deny') throw new Error('The user said no: ' + w.what + ' on ' + w.host + '. Ask them in the chat what to do instead.');
+  if (ans === 'always') { p.sites[w.host] = 'always'; await chrome.storage.local.set({ perm: p }); }
+  once[w.host] = Date.now() + ONCE_MS;
+  await chrome.storage.session.set({ once }).catch(() => {});
+}
+
+async function askUser(req) {
+  const id = Math.random().toString(36).slice(2);
+  await chrome.storage.session.set({ ['ask_' + id]: req }).catch(() => {});
+  const win = await chrome.windows.create({ url: 'ask.html?id=' + id, type: 'popup', width: 440, height: 360, focused: true });
+  await log('Asked you: ' + req.what);
+  return new Promise(resolve => {
+    const done = ans => { if (!waiters.has(id)) return; waiters.delete(id); clearTimeout(tm); chrome.windows.onRemoved.removeListener(closed);
+                          chrome.storage.session.remove('ask_' + id).catch(() => {}); resolve(ans); };
+    const closed = wid => { if (wid === win.id) done('deny'); };
+    const tm = setTimeout(() => { chrome.windows.remove(win.id).catch(() => {}); done('deny'); }, 180000);
+    waiters.set(id, done);
+    chrome.windows.onRemoved.addListener(closed);
+  });
+}
+
 // ---------------------------------------------------------------- talking to the server
 async function api(c, path, opts = {}) {
   const r = await fetch(c.server.replace(/\/+$/, '') + path, Object.assign({}, opts, {
@@ -194,6 +254,7 @@ async function handle(c, cmd) {
     const f = OPS[cmd.op];
     if (!f) throw new Error('unknown command ' + cmd.op);
     if (!(await cfg()).on) throw new Error('The user switched the extension off.');
+    await permit(cmd.op, cmd.args || {});
     data = await f(cmd.args || {});
   } catch (e) {
     ok = false;
@@ -214,6 +275,7 @@ chrome.tabs.onRemoved.addListener(id => { aiTabs.delete(id); if (lastTab === id)
 chrome.storage.session.get(['aiTabs', 'lastTab']).then(s => { (s.aiTabs || []).forEach(t => aiTabs.add(t)); lastTab = s.lastTab || null; }).catch(() => {});
 chrome.runtime.onMessage.addListener((m, _s, reply) => {
   if (m === 'kick') { loop(); reply(true); }
+  if (m && m.answer && waiters.has(m.id)) { waiters.get(m.id)(m.answer); reply(true); }
   return false;
 });
 setInterval(() => chrome.runtime.getPlatformInfo(), 20000);

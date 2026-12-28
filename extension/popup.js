@@ -34,5 +34,23 @@ $('save').onclick = async () => {
   setTimeout(draw, 1500);
 };
 $('unpair').onclick = async () => { await chrome.storage.local.remove(['token']); await chrome.storage.session.set({ status: 'not paired', log: [] }); draw(); };
-chrome.storage.onChanged.addListener(draw);
+async function drawPerm() {
+  const p = Object.assign({ mode: 'site', sites: {} }, (await chrome.storage.local.get('perm')).perm || {});
+  for (const r of document.querySelectorAll('input[name=mode]')) r.checked = r.value === p.mode;
+  const ul = $('sites'); ul.innerHTML = '';
+  const hosts = Object.keys(p.sites).filter(h => p.sites[h] === 'always').sort();
+  for (const h of hosts) {
+    const li = document.createElement('li'), sp = document.createElement('span'), b = document.createElement('button');
+    sp.textContent = h; b.textContent = 'Remove'; b.className = 'ghost';
+    b.onclick = async () => { delete p.sites[h]; await chrome.storage.local.set({ perm: p }); drawPerm(); };
+    li.append(sp, b); ul.append(li);
+  }
+  if (!hosts.length) ul.innerHTML = '<li class="muted">None yet.</li>';
+}
+for (const r of document.querySelectorAll('input[name=mode]')) r.onchange = async () => {
+  const p = Object.assign({ mode: 'site', sites: {} }, (await chrome.storage.local.get('perm')).perm || {});
+  p.mode = r.value; await chrome.storage.local.set({ perm: p });
+};
+drawPerm();
+chrome.storage.onChanged.addListener(() => { draw(); drawPerm(); });
 draw();
